@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>arc.store — Desktop App Store</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --color-background-primary: #ffffff;
+      --color-background-secondary: #f5f5f3;
+      --color-background-tertiary: #eeede9;
+      --color-text-primary: #1a1a18;
+      --color-text-secondary: #6b6b67;
+      --color-text-tertiary: #a0a09c;
+      --color-border-tertiary: rgba(0,0,0,0.10);
+      --color-border-secondary: rgba(0,0,0,0.18);
+      --border-radius-md: 8px;
+      --border-radius-lg: 12px;
+      --border-radius-xl: 16px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --color-background-primary: #1a1a18;
+        --color-background-secondary: #242422;
+        --color-background-tertiary: #2c2c2a;
+        --color-text-primary: #f0ede6;
+        --color-text-secondary: #a0a09c;
+        --color-text-tertiary: #6b6b67;
+        --color-border-tertiary: rgba(255,255,255,0.10);
+        --color-border-secondary: rgba(255,255,255,0.18);
+      }
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--color-background-tertiary);
+      color: var(--color-text-primary);
+      min-height: 100vh;
+    }
+
+    .store {
+      background: var(--color-background-primary);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 16px 28px;
+      border-bottom: 0.5px solid var(--color-border-tertiary);
+      background: var(--color-background-primary);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .logo {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: -0.5px;
+      color: var(--color-text-primary);
+      flex-shrink: 0;
+    }
+
+    .logo span { color: #5340C8; }
+
+    .search-bar {
+      flex: 1;
+      max-width: 380px;
+      position: relative;
+      margin: 0 auto;
+    }
+
+    .search-bar input {
+      width: 100%;
+      height: 36px;
+      border-radius: 20px;
+      border: 0.5px solid var(--color-border-secondary);
+      padding: 0 16px 0 36px;
+      font-size: 13px;
+      background: var(--color-background-secondary);
+      color: var(--color-text-primary);
+      outline: none;
+      font-family: 'DM Sans', sans-serif;
+    }
+
+    .search-bar input:focus { border-color: #5340C8; }
+
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 14px;
+      height: 14px;
+      color: var(--color-text-secondary);
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 20px;
+      list-style: none;
+      flex-shrink: 0;
+    }
+
+    .nav-links a {
+      font-size: 13px;
+      color: var(--color-text-secondary);
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .nav-links a.active { color: var(--color-text-primary); font-weight: 500; }
+
+    .body { display: flex; flex: 1; }
+
+    .sidebar {
+      width: 188px;
+      flex-shrink: 0;
+      padding: 24px 0;
+      border-right: 0.5px solid var(--color-border-tertiary);
+    }
+
+    .sidebar-section { margin-bottom: 28px; padding: 0 20px; }
+
+    .sidebar-title {
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--color-text-tertiary);
+      margin-bottom: 10px;
+    }
+
+    .sidebar-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 10px;
+      border-radius: var(--border-radius-md);
+      cursor: pointer;
+      font-size: 13px;
+      color: var(--color-text-secondary);
+      transition: background 0.15s;
+    }
+
+    .sidebar-item:hover { background: var(--color-background-secondary); color: var(--color-text-primary); }
+    .sidebar-item.active { background: #EEEBff; color: #4A38B5; font-weight: 500; }
+
+    .sidebar-dot {
+      width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+    }
+
+    .main { flex: 1; overflow: hidden; padding: 28px 32px; }
+
+    .hero {
+      background: linear-gradient(120deg, #1a1040 60%, #2a1870 100%);
+      border-radius: var(--border-radius-lg);
+      padding: 36px 40px;
+      margin-bottom: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .hero-bg {
+      position: absolute; right: 0; top: 0; width: 45%; height: 100%;
+      background: radial-gradient(ellipse at 70% 50%, rgba(150,120,255,0.18) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero-label {
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #9b87f5;
+      margin-bottom: 10px;
+    }
+
+    .hero-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 28px;
+      font-weight: 800;
+      color: #fff;
+      line-height: 1.2;
+      margin-bottom: 12px;
+      max-width: 340px;
+    }
+
+    .hero-sub {
+      font-size: 13px;
+      color: rgba(255,255,255,0.55);
+      margin-bottom: 22px;
+      max-width: 300px;
+    }
+
+    .hero-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #fff;
+      color: #1a1040;
+      font-weight: 500;
+      font-size: 13px;
+      padding: 9px 20px;
+      border-radius: 20px;
+      border: none;
+      cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+    }
+
+    .hero-app-pills {
+      display: flex;
+      gap: 10px;
+      flex-direction: column;
+      align-items: flex-end;
+      z-index: 1;
+    }
+
+    .hero-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255,255,255,0.08);
+      border: 0.5px solid rgba(255,255,255,0.12);
+      border-radius: 40px;
+      padding: 7px 14px;
+    }
+
+    .hero-pill-icon {
+      width: 28px; height: 28px; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px;
+    }
+
+    .hero-pill-info { text-align: left; }
+    .hero-pill-name { font-size: 12px; font-weight: 500; color: #fff; }
+    .hero-pill-cat { font-size: 11px; color: rgba(255,255,255,0.45); }
+
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .see-all {
+      font-size: 12px;
+      color: #5340C8;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 14px;
+      margin-bottom: 36px;
+    }
+
+    .app-card {
+      background: var(--color-background-primary);
+      border: 0.5px solid var(--color-border-tertiary);
+      border-radius: var(--border-radius-lg);
+      padding: 16px;
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.15s;
+    }
+
+    .app-card:hover { border-color: var(--color-border-secondary); transform: translateY(-1px); }
+
+    .app-icon {
+      width: 52px; height: 52px; border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px;
+      margin-bottom: 10px;
+    }
+
+    .app-name { font-size: 13px; font-weight: 500; margin-bottom: 2px; }
+    .app-cat { font-size: 11px; color: var(--color-text-secondary); margin-bottom: 10px; }
+
+    .app-footer { display: flex; align-items: center; justify-content: space-between; }
+
+    .app-rating {
+      display: flex; align-items: center; gap: 3px;
+      font-size: 11px; color: var(--color-text-secondary);
+    }
+
+    .star { color: #E89B0A; font-size: 11px; }
+
+    .get-btn {
+      font-size: 11px; font-weight: 500;
+      background: var(--color-background-secondary);
+      color: var(--color-text-primary);
+      border: 0.5px solid var(--color-border-secondary);
+      border-radius: 20px;
+      padding: 4px 12px;
+      cursor: pointer;
+      transition: background 0.12s;
+      font-family: 'DM Sans', sans-serif;
+    }
+
+    .get-btn:hover { background: #EEEBff; color: #4A38B5; border-color: #9b87f5; }
+
+    .banner-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 36px;
+    }
+
+    .promo-card {
+      border-radius: var(--border-radius-lg);
+      padding: 20px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border: 0.5px solid var(--color-border-tertiary);
+    }
+
+    .promo-card.dark { background: #0f0a2a; }
+    .promo-card.light { background: #F5F3FF; }
+
+    .promo-title {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+
+    .promo-card.dark .promo-title { color: #fff; }
+    .promo-card.light .promo-title { color: #1a1040; }
+
+    .promo-sub { font-size: 12px; }
+    .promo-card.dark .promo-sub { color: rgba(255,255,255,0.5); }
+    .promo-card.light .promo-sub { color: #7060C0; }
+
+    .promo-emoji { font-size: 32px; }
+
+    .list-section { margin-bottom: 36px; }
+
+    .list-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 0;
+      border-bottom: 0.5px solid var(--color-border-tertiary);
+      cursor: pointer;
+    }
+
+    .list-icon {
+      width: 44px; height: 44px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; flex-shrink: 0;
+    }
+
+    .list-info { flex: 1; min-width: 0; }
+    .list-name { font-size: 13px; font-weight: 500; }
+    .list-desc { font-size: 11px; color: var(--color-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .list-right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
+    .list-price { font-size: 13px; font-weight: 500; }
+    .list-rating { font-size: 11px; color: var(--color-text-secondary); }
+  </style>
+</head>
+<body>
+<div class="store">
+  <nav class="topbar">
+    <div class="logo">arc<span>.</span>store</div>
+    <div class="search-bar">
+      <svg class="search-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+        <circle cx="6.5" cy="6.5" r="4.5"/><path d="M11 11l3 3"/>
+      </svg>
+      <input type="text" placeholder="Search apps, publishers..." />
+    </div>
+    <ul class="nav-links">
+      <li><a class="active" href="#">Discover</a></li>
+      <li><a href="#">Charts</a></li>
+      <li><a href="#">Categories</a></li>
+      <li><a href="#">Updates</a></li>
+    </ul>
+  </nav>
+
+  <div class="body">
+    <aside class="sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-title">Browse</div>
+        <div class="sidebar-item active">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><rect x="1" y="1" width="5" height="5" rx="1"/><rect x="8" y="1" width="5" height="5" rx="1"/><rect x="1" y="8" width="5" height="5" rx="1"/><rect x="8" y="8" width="5" height="5" rx="1"/></svg>
+          All Apps
+        </div>
+        <div class="sidebar-item">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M7 1l1.5 4H13l-3.5 2.5 1.3 4L7 9l-3.8 2.5 1.3-4L1 5h4.5L7 1z"/></svg>
+          Top Charts
+        </div>
+        <div class="sidebar-item">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="7" cy="7" r="5"/><path d="M7 4v3l2 2"/></svg>
+          New Arrivals
+        </div>
+        <div class="sidebar-item">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 7h10M7 2l5 5-5 5"/></svg>
+          Recently Updated
+        </div>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-title">Categories</div>
+        <div class="sidebar-item"><div class="sidebar-dot" style="background:#5340C8;"></div> Productivity</div>
+        <div class="sidebar-item"><div class="sidebar-dot" style="background:#0D9E75;"></div> Developer Tools</div>
+        <div class="sidebar-item"><div class="sidebar-dot" style="background:#D85A30;"></div> Design &amp; Creative</div>
+        <div class="sidebar-item"><div class="sidebar-dot" style="background:#D4537E;"></div> Media &amp; Entertainment</div>
+        <div class="sidebar-item"><div class="sidebar-dot" style="background:#BA7517;"></div> Utilities</div>
+        <div class="sidebar-item"><div class="sidebar-dot" style="background:#378ADD;"></div> Finance</div>
+        <div class="sidebar-item"><div class="sidebar-dot" style="background:#639922;"></div> Education</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="hero">
+        <div class="hero-bg"></div>
+        <div>
+          <div class="hero-label">Editor's Pick — May 2026</div>
+          <div class="hero-title">Tools that make your workflow fly</div>
+          <div class="hero-sub">Hand-picked desktop apps for developers, designers, and power users.</div>
+          <button class="hero-cta">Explore collection →</button>
+        </div>
+        <div class="hero-app-pills">
+          <div class="hero-pill">
+            <div class="hero-pill-icon" style="background:#E5E0FF;">🖊️</div>
+            <div class="hero-pill-info">
+              <div class="hero-pill-name">Nota</div>
+              <div class="hero-pill-cat">Writing</div>
+            </div>
+          </div>
+          <div class="hero-pill">
+            <div class="hero-pill-icon" style="background:#D1FAE5;">⚙️</div>
+            <div class="hero-pill-info">
+              <div class="hero-pill-name">Kube</div>
+              <div class="hero-pill-cat">Dev Tools</div>
+            </div>
+          </div>
+          <div class="hero-pill">
+            <div class="hero-pill-icon" style="background:#FEF3C7;">🎨</div>
+            <div class="hero-pill-info">
+              <div class="hero-pill-name">Pigment</div>
+              <div class="hero-pill-cat">Design</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <div class="section-title">Featured Apps</div>
+        <a class="see-all" href="#">See all</a>
+      </div>
+      <div class="cards-grid">
+        <div class="app-card">
+          <div class="app-icon" style="background:#EEEBff;">🗂️</div>
+          <div class="app-name">Notion Desktop</div>
+          <div class="app-cat">Productivity</div>
+          <div class="app-footer">
+            <div class="app-rating"><span class="star">★</span> 4.8</div>
+            <button class="get-btn">Get</button>
+          </div>
+        </div>
+        <div class="app-card">
+          <div class="app-icon" style="background:#E1F5EE;">💻</div>
+          <div class="app-name">CodeFlow</div>
+          <div class="app-cat">Dev Tools</div>
+          <div class="app-footer">
+            <div class="app-rating"><span class="star">★</span> 4.9</div>
+            <button class="get-btn">Free</button>
+          </div>
+        </div>
+        <div class="app-card">
+          <div class="app-icon" style="background:#FAECE7;">🎨</div>
+          <div class="app-name">Figma</div>
+          <div class="app-cat">Design</div>
+          <div class="app-footer">
+            <div class="app-rating"><span class="star">★</span> 4.9</div>
+            <button class="get-btn">Free</button>
+          </div>
+        </div>
+        <div class="app-card">
+          <div class="app-icon" style="background:#E6F1FB;">📊</div>
+          <div class="app-name">Databox</div>
+          <div class="app-cat">Finance</div>
+          <div class="app-footer">
+            <div class="app-rating"><span class="star">★</span> 4.6</div>
+            <button class="get-btn">$9.99</button>
+          </div>
+        </div>
+        <div class="app-card">
+          <div class="app-icon" style="background:#FAEEDA;">🤖</div>
+          <div class="app-name">Raycast</div>
+          <div class="app-cat">Utilities</div>
+          <div class="app-footer">
+            <div class="app-rating"><span class="star">★</span> 5.0</div>
+            <button class="get-btn">Free</button>
+          </div>
+        </div>
+        <div class="app-card">
+          <div class="app-icon" style="background:#EAF3DE;">📝</div>
+          <div class="app-name">Obsidian</div>
+          <div class="app-cat">Productivity</div>
+          <div class="app-footer">
+            <div class="app-rating"><span class="star">★</span> 4.7</div>
+            <button class="get-btn">Free</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="banner-row">
+        <div class="promo-card dark">
+          <div>
+            <div class="promo-title">Dev Bundle</div>
+            <div class="promo-sub">5 apps · Save 40%</div>
+          </div>
+          <div class="promo-emoji">📦</div>
+        </div>
+        <div class="promo-card light">
+          <div>
+            <div class="promo-title">Free this week</div>
+            <div class="promo-sub">Limited-time offers</div>
+          </div>
+          <div class="promo-emoji">🎁</div>
+        </div>
+      </div>
+
+      <div class="list-section">
+        <div class="section-head">
+          <div class="section-title">Top Paid</div>
+          <a class="see-all" href="#">See all</a>
+        </div>
+        <div class="list-item">
+          <div class="list-icon" style="background:#EEEBff;">🖥️</div>
+          <div class="list-info">
+            <div class="list-name">CleanMyMac X</div>
+            <div class="list-desc">System cleaner &amp; optimizer for your desktop</div>
+          </div>
+          <div class="list-right">
+            <div class="list-price">$29.99</div>
+            <div class="list-rating">★ 4.8</div>
+          </div>
+        </div>
+        <div class="list-item">
+          <div class="list-icon" style="background:#E1F5EE;">🔐</div>
+          <div class="list-info">
+            <div class="list-name">1Password</div>
+            <div class="list-desc">Secure password manager for teams &amp; individuals</div>
+          </div>
+          <div class="list-right">
+            <div class="list-price">$2.99/mo</div>
+            <div class="list-rating">★ 4.9</div>
+          </div>
+        </div>
+        <div class="list-item">
+          <div class="list-icon" style="background:#FAECE7;">🎬</div>
+          <div class="list-info">
+            <div class="list-name">ScreenFlow</div>
+            <div class="list-desc">Professional screen recording &amp; video editing</div>
+          </div>
+          <div class="list-right">
+            <div class="list-price">$149</div>
+            <div class="list-rating">★ 4.7</div>
+          </div>
+        </div>
+        <div class="list-item">
+          <div class="list-icon" style="background:#E6F1FB;">📬</div>
+          <div class="list-info">
+            <div class="list-name">Mimestream</div>
+            <div class="list-desc">Native Gmail client built for power users</div>
+          </div>
+          <div class="list-right">
+            <div class="list-price">$4.99/mo</div>
+            <div class="list-rating">★ 4.9</div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>
